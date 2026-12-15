@@ -2,6 +2,9 @@
 
 Inkspire is a full-stack editorial blogging platform built with **React + Vite + Tailwind CSS** on the frontend and **FastAPI + SQLAlchemy 2.x + PostgreSQL** on the backend.
 
+### Internship Information
+- **Intern ID:** CIS1077
+
 ## Main Features
 
 - **User Registration & Login**: Account creation with email/username uniqueness checks and Argon2id password hashing.
