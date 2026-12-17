@@ -25,14 +25,28 @@ class Base(DeclarativeBase):
 def _create_db_engine():
     if not settings.DATABASE_URL:
         return None
-    if not settings.DATABASE_URL.startswith(("postgresql://", "postgresql+psycopg2://")):
+
+    database_url = settings.DATABASE_URL
+
+    if database_url.startswith("postgres://"):
+        engine_url = database_url.replace(
+            "postgres://", "postgresql+psycopg2://", 1
+        )
+    elif database_url.startswith("postgresql://"):
+        engine_url = database_url.replace(
+            "postgresql://", "postgresql+psycopg2://", 1
+        )
+    elif database_url.startswith("postgresql+psycopg2://"):
+        engine_url = database_url
+    else:
         raise ValueError(
             "Invalid DATABASE_URL scheme. Inkspire requires a PostgreSQL connection URL."
         )
+
     try:
-        return create_engine(settings.DATABASE_URL, pool_pre_ping=True)
+        return create_engine(engine_url, pool_pre_ping=True)
     except Exception:
-        # Suppress underlying URL parsing exceptions so credentials never appear in tracebacks.
+        # Prevent database credentials from appearing in exception messages.
         raise ValueError("Invalid DATABASE_URL configuration.") from None
 
 
@@ -54,6 +68,7 @@ def check_database_connection() -> bool:
     """Verify PostgreSQL connectivity without exposing connection details."""
     if engine is None:
         return False
+
     try:
         with engine.connect() as connection:
             connection.execute(text("SELECT 1"))
@@ -69,7 +84,9 @@ def get_db() -> Generator[Session, None, None]:
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Database is not configured. Set DATABASE_URL in backend/.env.",
         )
+
     db = SessionLocal()
+
     try:
         yield db
     finally:

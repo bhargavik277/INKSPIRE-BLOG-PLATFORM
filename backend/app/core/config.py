@@ -35,6 +35,13 @@ class Settings(BaseSettings):
             return stripped if stripped else None
         return value
 
+    @field_validator("DATABASE_URL", mode="after")
+    @classmethod
+    def normalize_postgres_scheme(cls, value: str | None) -> str | None:
+        if value and value.startswith("postgres://"):
+            return f"postgresql://{value[len('postgres://'):]}"
+        return value
+
     @property
     def cors_origins_list(self) -> list[str]:
         return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
