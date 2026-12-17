@@ -65,13 +65,25 @@ def is_database_configured() -> bool:
 
 
 def check_database_connection() -> bool:
-    """Verify PostgreSQL connectivity without exposing connection details."""
+    """Verify PostgreSQL connectivity and that application tables exist."""
     if engine is None:
         return False
 
     try:
         with engine.connect() as connection:
+            # Verify basic connectivity.
             connection.execute(text("SELECT 1"))
+            # Verify that the required application tables exist.
+            for table_name in ("users", "posts", "comments"):
+                result = connection.execute(
+                    text(
+                        "SELECT 1 FROM information_schema.tables "
+                        "WHERE table_schema = 'public' AND table_name = :name"
+                    ),
+                    {"name": table_name},
+                ).scalar()
+                if result is None:
+                    return False
         return True
     except (SQLAlchemyError, OSError):
         return False
